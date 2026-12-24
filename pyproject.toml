@@ -22,6 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 ocr = ["rapidocr-onnxruntime>=1.3"]
 audio = ["faster-whisper>=1.1", "av>=11,<18"]  # faster-whisper 1.2 breaks with newer av
+gpu = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]  # NVIDIA cards, together with audio
 dev = ["pytest>=8", "pytest-xdist>=3"]
 
 [project.scripts]

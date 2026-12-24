@@ -240,8 +240,18 @@ Reading new files with Codex works either way, because it runs no commands.
 
 ### Long recordings
 
-Speech recognition uses the normal processor, and other files wait while it runs. Short files go first, and a recording may take
+Speech recognition uses the normal processor unless you add graphics card support (below). Other files wait while it runs. Short files go first, and a recording may take
 up to 4 hours. Files over 200 MB, which includes many videos, go to review; raise `max_file_mb` in the settings to change that.
+
+**Optional, NVIDIA graphics cards:** if `nvidia-smi` lists your card, reinstall with the `gpu` option from the brain-kit folder:
+
+```bash
+uv tool install --reinstall-package brain-kit --python 3.12 ".[ocr,audio,gpu]"
+brain connect service
+```
+
+This downloads about 1.3 GB and uses about 2 GB of disk space. If the card is busy or fails, the processor is used instead. On
+an RTX 3050 laptop, a 5-minute recording took about 4 seconds, against 15 on the processor.
 
 ## Uninstall
 

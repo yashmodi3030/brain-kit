@@ -223,12 +223,54 @@ def read_archive(path: Path) -> dict:
     return {"text": "Archive contents:\n" + "\n".join(entries) + "\n\n" + "\n\n".join(samples), "meta": meta}
 
 
+def gpu_ready() -> bool:
+    """True if an NVIDIA card and the libraries from the [gpu] extra can be used."""
+    import ctypes
+    from importlib.util import find_spec
+    try:
+        import ctranslate2
+        spec = find_spec("nvidia")
+        if not spec or not ctranslate2.get_cuda_device_count():
+            return False
+        for name in ("cublas", "cudnn"):  # load them by hand: they are not in a system folder
+            libs = [p for root in spec.submodule_search_locations for p in sorted((Path(root) / name / "lib").glob("*.so*"))]
+            if not libs:
+                return False
+            for lib in libs:
+                try:
+                    ctypes.CDLL(str(lib), mode=ctypes.RTLD_GLOBAL)
+                except OSError:
+                    pass  # optional parts may need other libraries; the main ones are checked by using them
+        return True
+    except Exception:
+        return False
+
+
+def transcribe(path: Path) -> tuple[str, float, str, str]:
+    """(text, seconds, language, device). Uses the graphics card if it works, else the processor."""
+    from faster_whisper import BatchedInferencePipeline, WhisperModel
+    for device in (["cuda"] if gpu_ready() else []) + ["cpu"]:
+        try:
+            try:  # downloads about 500 MB the first time, then works offline
+                model = WhisperModel("small", device=device, compute_type="int8_float16" if device == "cuda" else "int8",
+                                     cpu_threads=min(4, os.cpu_count() or 4))
+            except Exception as e:
+                if device == "cuda":
+                    raise
+                raise Problem("speech model could not be loaded; it needs internet the first time") from e
+            segments, info = BatchedInferencePipeline(model).transcribe(str(path), batch_size=4, beam_size=1)
+            return "\n".join(s.text.strip() for s in segments), info.duration, info.language, device
+        except Exception:  # card busy, out of memory, or missing libraries
+            if device == "cpu":
+                raise
+
+
 def read_media(path: Path) -> dict:
     """Speech to text on this computer, if the optional [audio] extra is installed."""
     meta = {"size_bytes": path.stat().st_size}
     text = ""
     try:
-        from faster_whisper import BatchedInferencePipeline, WhisperModel
+        import faster_whisper  # noqa: F401
     except ImportError:
         meta["note"] = "not transcribed: speech recognition is not installed"
     else:
@@ -237,13 +279,9 @@ def read_media(path: Path) -> dict:
             if not media.streams.audio:
                 meta["note"] = "not transcribed: this video has no sound"
         if "note" not in meta:
-            try:  # downloads about 500 MB the first time, then works offline
-                model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=min(4, os.cpu_count() or 4))
-            except Exception as e:
-                raise Problem("speech model could not be loaded; it needs internet the first time") from e
-            segments, info = BatchedInferencePipeline(model).transcribe(str(path), batch_size=4, beam_size=1)
-            text = "\n".join(s.text.strip() for s in segments)
-            meta |= {"minutes": round(info.duration / 60, 1), "language": info.language, "read_with": "speech recognition"}
+            text, seconds, language, device = transcribe(path)
+            meta |= {"minutes": round(seconds / 60, 1), "language": language, "read_with": "speech recognition",
+                     "ran_on": "graphics card" if device == "cuda" else "processor"}
             if not text:
                 meta["note"] = "no speech was found"
     return {"text": text or f"Recording named {path.name}. No transcript is available.", "meta": meta}
@@ -294,8 +332,9 @@ def extract(path: Path, name: str, work: Path) -> dict:
 
 def child_main() -> None:
     import resource
-    resource.setrlimit(resource.RLIMIT_AS, (6 * 1024**3, 6 * 1024**3))
     path, name, work = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    if not is_media(name):  # graphics card drivers reserve far more address space than they use
+        resource.setrlimit(resource.RLIMIT_AS, (6 * 1024**3, 6 * 1024**3))
     try:
         out = extract(path, name, work)
         out["text"] = out["text"][:MAX_CHARS]
