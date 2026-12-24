@@ -9,13 +9,17 @@ There are two separate connections.
 |---|---|---|
 | Claude Code | tested, no tools available | tested |
 | Codex CLI | tested, tools off and read-only sandbox | tested |
-| OpenCode | not completed: see below | finding tested, saving not tested |
+| Antigravity CLI (`agy`) | tested with text; cannot be shown pictures | tested |
+| OpenCode | not completed: see below | tested |
 | Gemini CLI | [VERIFY] from the documentation, never run | [VERIFY] |
 
-OpenCode 2.1.4 found a decision saved by another agent. Its free quota then ran out, so reading new files and saving
-were never completed. The queue handled that as intended: it treated OpenCode as unavailable and kept the files.
+OpenCode 2.1.4 found a decision saved by another agent. Its free quota then ran out, so reading new files
+was never completed. The queue handled that as intended: it treated OpenCode as unavailable and kept the files.
 Before adding `opencode` to `order`, choose a model whose privacy terms you accept (`opencode models`) and set it under
 `agents: models:`, for example `opencode: provider/model`.
+
+Antigravity runs with an agent that may only call `finish`, plus rules that deny files, commands, web and MCP access. It has no
+option to skip saving conversations, so a copy of each request stays in `~/.gemini/antigravity-cli` on your computer.
 
 ## Add an agent without writing code
 

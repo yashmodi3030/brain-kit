@@ -50,7 +50,7 @@ areas:
 {areas}
 agents:
   # Tried from left to right when a file needs to be understood.
-  # Also available: opencode (read the privacy note in the README first).
+  # Also available: agy, opencode (read the privacy note in the README first).
   order: [claude, codex, gemini]
   models:            # optional; leave an agent out to use its own default
     claude: sonnet

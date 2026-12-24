@@ -157,7 +157,49 @@ def opencode(prompt, schema, images, model, work) -> Call:
     return Call(cmd, "", {"OPENCODE_CONFIG_CONTENT": json.dumps(deny)}, read)
 
 
-BUILTIN = {"claude": claude, "codex": codex, "gemini": gemini, "opencode": opencode}
+AGY_AGENT = """---
+name: brain-librarian
+description: Returns a filing plan
+tools: [finish]
+---
+Answer the request directly. You have no other tools.
+"""
+
+
+def agy(prompt, schema, images, model, work) -> Call:
+    """Google Antigravity CLI. Text only: its headless mode does not accept pictures."""
+    # Two locks: an agent that may only call "finish", and rules that deny everything else.
+    folder = work.parent / "empty"  # the folder the agent runs in
+    (folder / ".agents" / "agents").mkdir(parents=True)
+    (folder / ".agents" / "agents" / "brain-librarian.md").write_text(AGY_AGENT)
+    deny = [f"{a}(*)" for a in ("read_file", "write_file", "command", "read_url", "execute_url", "download_url", "mcp")]
+    settings = {"trustedWorkspaces": [str(folder)], "permissions": {"deny": deny}}
+    (work / "schema.json").write_text(json.dumps(schema))
+    cmd = ["agy", "--input-format", "stream-json", "--output-format", "stream-json", "--agent", "brain-librarian",
+           "--no-server", "--disable-slash-commands", "--settings", json.dumps(settings),
+           "--json-schema", str(work / "schema.json")]
+    if model:
+        cmd += ["--model", model]
+
+    def read(out, code):
+        result = None
+        for line in out.splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict) and event.get("event") == "result":
+                result = event.get("result") or {}
+        if result is None or code or result.get("error") or result.get("status") != "SUCCESS":
+            raise Unavailable(str((result or {}).get("error") or out.strip()[-300:] or f"stopped with code {code}")[:300])
+        if isinstance(result.get("structured_output"), dict):
+            return result["structured_output"]
+        return find_json(str(result.get("response")))
+    return Call(cmd, json.dumps({"event": "user", "message": {"content": prompt}}) + "\n", {}, read)
+
+
+BUILTIN = {"claude": claude, "codex": codex, "agy": agy, "gemini": gemini, "opencode": opencode}
+TEXT_ONLY = {"agy", "gemini"}  # cannot be shown pictures
 
 
 def custom(spec: dict):

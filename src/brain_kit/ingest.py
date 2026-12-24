@@ -100,11 +100,15 @@ class NoAgent(Exception):
 
 def get_plan(brain: Brain, st: State, name: str, doc: dict) -> tuple[dict, str]:
     cfg, problems, bad = brain.cfg, [], []
-    prompt = None
+    prompt, blind = None, False
     resting = []  # when each failed agent may be tried again
     for agent in cfg["agents"]["order"]:
         if not agents.is_installed(agent, cfg):
             problems.append(f"{agent}: not installed")
+            continue
+        if agent in agents.TEXT_ONLY and doc.get("images") and len(doc["text"].strip()) < 20:
+            problems.append(f"{agent}: cannot look at pictures")
+            blind = True
             continue
         cool = st.cooling(agent)
         if cool:
@@ -130,6 +134,8 @@ def get_plan(brain: Brain, st: State, name: str, doc: dict) -> tuple[dict, str]:
             resting.append(st.cooling(agent)["until"])
         except agents.BadAnswer as e:
             bad.append(f"{agent}: {one_line(str(e), 200)}")
+    if blind and not bad and not resting:  # waiting would not help: nobody here can see it
+        bad.append("no installed agent can look at pictures")
     if bad:
         raise agents.BadAnswer("; ".join(bad))
     raise NoAgent("no agent available (" + "; ".join(problems) + ")", min(resting, default=time.time() + 300))

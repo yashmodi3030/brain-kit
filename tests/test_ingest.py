@@ -238,3 +238,18 @@ def test_plan_is_stored_as_json(world):
     world.drop("a.txt")
     world.run()
     assert json.loads(world.item("a.txt")["plan"])["area"] == "study"
+
+
+def test_text_only_agents_are_not_given_bare_pictures(world, monkeypatch):
+    from brain_kit import agents
+    monkeypatch.setattr(agents, "TEXT_ONLY", {"fake"})
+
+    def no_text(path, name, work, timeout=0):
+        work.mkdir(parents=True, exist_ok=True)
+        return {"kind": "image", "text": "", "meta": {}, "images": ["x.jpg"]}
+    monkeypatch.setattr("brain_kit.ingest.run_extract", no_text)
+    world.drop("photo.png", b"picture")
+    for _ in range(3):
+        world.run()
+        world.st.retry_now()
+    assert world.item("photo.png")["status"] == "review" and not world.prompts()

@@ -1,7 +1,7 @@
 # brain-kit
 
 **One second brain, shared by all your AI agents.** Drop a file or link into a folder. It gets read, summarised,
-filed and linked in your [Obsidian](https://obsidian.md) vault. Claude Code, Codex, Gemini CLI, OpenCode and others
+filed and linked in your [Obsidian](https://obsidian.md) vault. Claude Code, Codex, Antigravity, OpenCode and others
 can then use it from any project, so you stop explaining the same things again and again.
 
 Everything is plain Markdown on your own computer. There is no server and no account to create.
@@ -15,7 +15,7 @@ flowchart LR
     Check -- sure --> Wiki[wiki/ linked notes]
     Check -- unsure --> Review[raw/_review/]
     Check -- untouched original --> Raw[raw/]
-    Wiki <--> Agents[Claude Code, Codex, OpenCode, Gemini CLI]
+    Wiki <--> Agents[Claude Code, Codex, Antigravity, OpenCode]
     Wiki -. only when you ask .-> Backup[(Private GitHub backup)]
 ```
 
@@ -30,7 +30,7 @@ Every change can be undone.
 | Python | 3.11 or newer |
 | Git | `sudo apt install git` on Ubuntu |
 | uv | Installs the tool: [instructions](https://docs.astral.sh/uv/getting-started/installation/) |
-| At least one agent, signed in | [Claude Code](https://code.claude.com/docs), [Codex CLI](https://developers.openai.com/codex/cli) or [Gemini CLI](https://github.com/google-gemini/gemini-cli) |
+| At least one agent, signed in | [Claude Code](https://code.claude.com/docs), [Codex CLI](https://developers.openai.com/codex/cli), [Antigravity CLI](https://antigravity.google/docs/cli/overview) (`agy`) or [Gemini CLI](https://github.com/google-gemini/gemini-cli) |
 | Obsidian | Optional but recommended, for reading and the graph view |
 
 macOS is untested: most commands should work, but there is no login service, so you would keep `brain watch` open in
@@ -109,6 +109,7 @@ Wait about half a minute and run `brain status`. The original is now in `raw/`, 
 brain connect            # see what is installed
 brain connect claude     # shows the exact changes and asks first
 brain connect codex
+brain connect agy        # Google Antigravity
 brain connect opencode
 brain connect gemini
 ```
@@ -120,6 +121,7 @@ your rules. Start a new agent session afterwards. To undo it: `brain connect cla
 |---|---|---|
 | Claude Code | `~/.claude/CLAUDE.md` | `settings.json`: allows reading the vault and running `brain search`, `save`, `status` |
 | Codex | `~/.codex/AGENTS.md` | `config.toml`: lets its sandbox write to one waiting folder for saved sessions |
+| Antigravity | `~/.gemini/config/AGENTS.md` (used by its app and editor too) | `settings.json` of the CLI: allows reading the vault and running `brain search`, `save`, `status` |
 | OpenCode | `~/.config/opencode/AGENTS.md` | nothing |
 | Gemini CLI | `~/.gemini/GEMINI.md` | nothing |
 
@@ -169,7 +171,9 @@ To restore on a new computer: `git clone` that repository, then run `brain init`
 - **Text from your files goes to the AI company whose agent reads them.** So do pages an agent opens later, including
   the `personal` area. Do not add what you would not show them.
 - **Free models may train on your data.** OpenCode's free models each have their own terms, and some use what you send to
-  improve the model. For that reason OpenCode does not read new files unless you add it to `order` in the settings.
+  improve the model. The [Antigravity terms](https://antigravity.google/terms/) let Google use your interactions to improve its
+  products and machine learning, and let staff review them. For that reason neither reads new files unless you add `opencode` or
+  `agy` to `order` in the settings. If you connect them, the pages they open are covered by the same terms.
 - **Passwords and keys.** Files that look like they contain passwords, API keys or private keys are held on your
   computer, outside the vault, and are not sent or backed up. This is a best guess, not a guarantee.
 - **Each new file uses one or more calls from your plan or quota.** The default limit is 50 a day.
@@ -228,10 +232,12 @@ Ubuntu 24.04, Python 3.12, with real agents:
 |---|---|---|---|
 | Claude Code 2.1.358 | tested | tested | tested |
 | Codex CLI 0.178.0 | tested | tested | tested |
-| OpenCode 2.1.4 | not tested (free quota ran out) | tested | not tested |
+| Antigravity CLI 1.6.4 (`agy`) | tested, text only | tested | tested |
+| OpenCode 2.1.4 | not tested (free quota ran out) | tested | tested |
 | Gemini CLI | not tested | not tested | not tested |
 
-Codex was tested with its reviewed-approval mode (`--approve-for-me`) because of the Ubuntu issue above.
+Codex was tested after applying the Ubuntu fix above. Antigravity cannot be shown pictures in this mode, so photos without
+readable text go to the next agent; scans still work through text recognition.
 The Gemini CLI adapter follows its official documentation but has never been run. Audio transcription is untested.
 
 To run the tests: `uv venv && uv pip install -e ".[ocr,dev]" && .venv/bin/pytest -n auto`

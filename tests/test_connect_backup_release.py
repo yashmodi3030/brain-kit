@@ -11,7 +11,7 @@ import samples
 from brain_kit.vault import git
 
 
-@pytest.mark.parametrize("agent", ["claude", "codex", "opencode", "gemini"])
+@pytest.mark.parametrize("agent", ["claude", "codex", "agy", "opencode", "gemini"])
 def test_connect_adds_a_block_and_remove_restores_the_file(world, agent):
     from brain_kit.connect import rules_file
     target = rules_file(world.brain, agent)
@@ -29,6 +29,9 @@ def test_connect_adds_a_block_and_remove_restores_the_file(world, agent):
     if agent == "claude":
         s = json.loads((target.parent / "settings.json").read_text())
         assert s["model"] == "x" and "Bash(ls *)" in s["permissions"]["allow"] and "Bash(brain save *)" in s["permissions"]["allow"]
+    if agent == "agy":
+        s = json.loads((Path(os.environ["HOME"]) / ".gemini/antigravity-cli/settings.json").read_text())
+        assert "command(brain save)" in s["permissions"]["allow"] and f"read_file({world.v})" in s["permissions"]["allow"]
     if agent == "codex":
         c = tomllib.loads((target.parent / "config.toml").read_text())
         assert c["tools"] == {"a": 1} and c["sandbox_workspace_write"]["writable_roots"] == [str(world.brain.pending_saves)]
@@ -42,7 +45,7 @@ def test_connect_adds_a_block_and_remove_restores_the_file(world, agent):
 
 
 def test_connect_on_a_clean_computer_leaves_nothing_behind(world):
-    for agent in ("claude", "codex", "opencode", "gemini"):
+    for agent in ("claude", "codex", "agy", "opencode", "gemini"):
         world.cli("connect", agent, "--yes")
         world.cli("connect", agent, "--remove", "--yes")
     home = Path(os.environ["HOME"])
