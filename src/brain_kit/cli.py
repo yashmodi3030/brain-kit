@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import shutil
+import subprocess
 import sys
 import time
 from importlib.util import find_spec
@@ -286,6 +288,14 @@ def cmd_doctor(a, brain, st):
         if agents.is_installed(n, brain.cfg):
             row(True if connect.is_connected(brain, n) else None, f"{n} {'connected' if connect.is_connected(brain, n) else 'not connected'}",
                 f"Run: brain connect {n}")
+    if sys.platform == "linux" and shutil.which("codex"):
+        try:
+            works = subprocess.run(["codex", "sandbox", "--", "true"], capture_output=True, stdin=subprocess.DEVNULL,
+                                   timeout=20).returncode == 0
+        except subprocess.TimeoutExpired:
+            works = False
+        row(True if works else None, "codex sandbox" + ("" if works else " cannot start, so Codex must ask before each command"),
+            "See 'Codex cannot run commands' in the README")
     ok &= row(watcher_alive(brain), "background watcher", "Run: brain connect service")
     row(True if shutil.which("tesseract") or find_spec("rapidocr_onnxruntime") else None, "text recognition for scans and images",
         "Optional: reinstall with the [ocr] extra")
@@ -365,6 +375,9 @@ def main(argv=None) -> int:
     except BrainError as e:
         print(f"brain: {e}", file=sys.stderr)
         return 1
+    except BrokenPipeError:  # output was cut short, for example by "| head"
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
     except KeyboardInterrupt:
         return 130
 

@@ -86,7 +86,7 @@ Drop any file into the `inbox` folder, or run:
 
 ```bash
 brain add ~/Downloads/lecture.pdf
-brain add https://en.wikipedia.org/wiki/Beam_(structure)
+brain add "https://en.wikipedia.org/wiki/Beam_(structure)"
 ```
 
 Wait about half a minute and run `brain status`. The original is now in `raw/`, a summary page is in `wiki/`, and
@@ -188,9 +188,24 @@ To restore on a new computer: `git clone` that repository, then run `brain init`
 | Filed in the wrong area | `brain undo`, then `brain review accept NUMBER --area study` |
 | A file was held as secret but is not | `brain review`, then `brain review allow NUMBER` |
 | The agent does not know about the brain | Start a new session; check `brain connect` |
+| Codex cannot run commands (common on Ubuntu 24.04) | See [below](#codex-on-ubuntu-2404) |
 | Codex says it may not save | Run it with workspace write access; in read-only mode it cannot save |
 | See what the watcher is doing | `journalctl --user -u brain-kit -f` |
 | Watcher should run before you log in | `loginctl enable-linger` |
+
+### Codex on Ubuntu 24.04
+
+Ubuntu 24.04 blocks the sandbox Codex uses, so Codex asks for approval before every command, and `codex exec` cannot
+use or save to the brain at all. This is separate from brain-kit. `brain doctor` tells you if you are affected. The
+[official Codex instructions](https://developers.openai.com/codex/concepts/sandboxing) fix it by loading a system profile:
+
+```bash
+sudo apt install bubblewrap apparmor-profiles apparmor-utils
+sudo install -m 0644 /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/bwrap-userns-restrict
+sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+```
+
+Reading new files with Codex works either way, because it runs no commands.
 
 ## Uninstall
 
@@ -207,8 +222,17 @@ folders there before deleting them: they may contain files you want.
 
 ## What was tested
 
-Ubuntu 24.04, Python 3.12, Claude Code 2.1.358 and Codex CLI 0.178.0. The Gemini CLI adapter follows its official
-documentation but **has not been run yet**. See [docs/ADAPTERS.md](docs/ADAPTERS.md) for the status of each agent.
+Ubuntu 24.04, Python 3.12, with real agents:
+
+| | Reads new files | Finds saved decisions | Saves a session |
+|---|---|---|---|
+| Claude Code 2.1.358 | tested | tested | tested |
+| Codex CLI 0.178.0 | tested | tested | tested |
+| OpenCode 2.1.4 | not tested (free quota ran out) | tested | not tested |
+| Gemini CLI | not tested | not tested | not tested |
+
+Codex was tested with its reviewed-approval mode (`--approve-for-me`) because of the Ubuntu issue above.
+The Gemini CLI adapter follows its official documentation but has never been run. Audio transcription is untested.
 
 To run the tests: `uv venv && uv pip install -e ".[ocr,dev]" && .venv/bin/pytest -n auto`
 

@@ -9,11 +9,11 @@ There are two separate connections.
 |---|---|---|
 | Claude Code | tested, no tools available | tested |
 | Codex CLI | tested, tools off and read-only sandbox | tested |
-| OpenCode | written, not completed: see below | see below |
+| OpenCode | not completed: see below | finding tested, saving not tested |
 | Gemini CLI | [VERIFY] from the documentation, never run | [VERIFY] |
 
-OpenCode 2.1.4 was installed and started correctly with all tools denied, but its free quota was used up during
-testing, so no full run was completed. The tool handled that as intended: it treated OpenCode as unavailable.
+OpenCode 2.1.4 found a decision saved by another agent. Its free quota then ran out, so reading new files and saving
+were never completed. The queue handled that as intended: it treated OpenCode as unavailable and kept the files.
 Before adding `opencode` to `order`, choose a model whose privacy terms you accept (`opencode models`) and set it under
 `agents: models:`, for example `opencode: provider/model`.
 
