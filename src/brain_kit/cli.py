@@ -300,7 +300,8 @@ def cmd_doctor(a, brain, st):
     ok &= row(watcher_alive(brain), "background watcher", "Run: brain connect service")
     row(True if shutil.which("tesseract") or find_spec("rapidocr_onnxruntime") else None, "text recognition for scans and images",
         "Optional: reinstall with the [ocr] extra")
-    row(True if shutil.which("whisper") else None, "transcription for recordings", "Optional: install openai-whisper and ffmpeg")
+    row(True if find_spec("faster_whisper") else None, "speech recognition for recordings",
+        "Optional: reinstall with the [audio] extra")
     row(True if shutil.which("gh") else None, "GitHub tool for backups", "Optional: https://cli.github.com")
     row(True, f"blocklist for release-check: {config_home() / 'blocklist.txt'}")
     return 0 if ok else 1

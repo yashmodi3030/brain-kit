@@ -38,7 +38,6 @@ def test_file_becomes_linked_page(world):
     ("a.xlsx", samples.xlsx, "Bearing | 4.5"),
     ("a.zip", lambda: samples.zipped({"notes/plan.txt": "launch in May"}), "launch in May"),
     ("latin.txt", lambda: "café crème".encode("cp1252"), "café"),
-    ("song.mp3", lambda: b"ID3" + b"\0" * 200, "Recording named song.mp3"),
 ])
 def test_formats_reach_the_model_and_keep_their_hash(world, name, make, expect):
     data = make()

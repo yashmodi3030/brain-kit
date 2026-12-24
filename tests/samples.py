@@ -85,3 +85,14 @@ def locked_zip():
     raw[6] |= 1                       # "encrypted" flag, local header
     raw[raw.find(b"PK\x01\x02") + 8] |= 1  # and central directory
     return bytes(raw)
+
+
+def silent_wav(seconds=2):
+    import wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\0\0" * 16000 * seconds)
+    return b.getvalue()

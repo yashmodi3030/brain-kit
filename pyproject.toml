@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = ["rapidocr-onnxruntime>=1.3"]
+audio = ["faster-whisper>=1.1", "av>=11,<18"]  # faster-whisper 1.2 breaks with newer av
 dev = ["pytest>=8", "pytest-xdist>=3"]
 
 [project.scripts]

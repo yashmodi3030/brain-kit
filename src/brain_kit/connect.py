@@ -176,7 +176,7 @@ def unit_path() -> Path:
 
 def unit_text(brain: Brain) -> str:
     from .agents import program
-    names = [*brain.cfg["agents"]["order"], "git", "node", "pdftoppm", "tesseract", "whisper", "ffprobe"]
+    names = [*brain.cfg["agents"]["order"], "git", "node", "pdftoppm", "tesseract"]
     dirs = [str(Path(w).parent) for n in names if (w := shutil.which(program(n, brain.cfg)))]
     dirs = list(dict.fromkeys([*dirs, "/usr/local/bin", "/usr/bin", "/bin"]))
 

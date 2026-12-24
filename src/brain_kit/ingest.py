@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import agents
 from .config import Brain
-from .extract import run_extract
+from .extract import is_media, run_extract
 from .plan import build_prompt, schema, validate
 from .secrets import find_secrets, fingerprint, redact, risky_name, scan_bytes
 from .state import State
@@ -78,7 +78,7 @@ class Scanner:
                 else:
                     unsettled = True
         self.seen = current
-        return sorted(ready, key=lambda p: current[p][1]), unsettled
+        return sorted(ready, key=lambda p: (is_media(p.name), current[p][1])), unsettled  # slow recordings last
 
 
 def adopt_existing(brain: Brain, st: State) -> None:

@@ -223,22 +223,30 @@ def read_archive(path: Path) -> dict:
     return {"text": "Archive contents:\n" + "\n".join(entries) + "\n\n" + "\n\n".join(samples), "meta": meta}
 
 
-def read_media(path: Path, work: Path) -> dict:
+def read_media(path: Path) -> dict:
+    """Speech to text on this computer, if the optional [audio] extra is installed."""
     meta = {"size_bytes": path.stat().st_size}
-    if shutil.which("ffprobe"):
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags", "-of", "json",
-                            str(path)], capture_output=True, text=True, timeout=60)
-        if r.returncode:
-            raise Problem("damaged audio or video file")
-        meta["media_info"] = json.dumps(json.loads(r.stdout).get("format", {}))
-    if shutil.which("whisper"):  # optional: the openai-whisper command line tool
-        subprocess.run(["whisper", str(path), "--model", "base", "--output_format", "txt", "--output_dir", str(work)],
-                       check=True, capture_output=True, timeout=1500)
-        texts = list(work.glob("*.txt"))
-        if texts:
-            return {"text": texts[0].read_text("utf-8"), "meta": meta | {"read_with": "transcription"}}
-    meta["note"] = "not transcribed: no local transcription tool is installed"
-    return {"text": f"Recording named {path.name}. No transcript is available.", "meta": meta}
+    text = ""
+    try:
+        from faster_whisper import BatchedInferencePipeline, WhisperModel
+    except ImportError:
+        meta["note"] = "not transcribed: speech recognition is not installed"
+    else:
+        import av
+        with av.open(str(path)) as media:  # a damaged file fails here
+            if not media.streams.audio:
+                meta["note"] = "not transcribed: this video has no sound"
+        if "note" not in meta:
+            try:  # downloads about 500 MB the first time, then works offline
+                model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=min(4, os.cpu_count() or 4))
+            except Exception as e:
+                raise Problem("speech model could not be loaded; it needs internet the first time") from e
+            segments, info = BatchedInferencePipeline(model).transcribe(str(path), batch_size=4, beam_size=1)
+            text = "\n".join(s.text.strip() for s in segments)
+            meta |= {"minutes": round(info.duration / 60, 1), "language": info.language, "read_with": "speech recognition"}
+            if not text:
+                meta["note"] = "no speech was found"
+    return {"text": text or f"Recording named {path.name}. No transcript is available.", "meta": meta}
 
 
 def extract(path: Path, name: str, work: Path) -> dict:
@@ -256,7 +264,7 @@ def extract(path: Path, name: str, work: Path) -> dict:
         ocr = ocr_engine()
         return {"kind": "image", "text": ocr(shot) if ocr else "", "meta": {}, "images": [shot]}
     if ext in MEDIA:
-        return {"kind": "recording", **read_media(path, work)}
+        return {"kind": "recording", **read_media(path)}
     if ext in (".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".rar", ".7z"):
         return {"kind": "archive", **read_archive(path)}
     data = path.read_bytes()
@@ -298,8 +306,18 @@ def child_main() -> None:
     (work / "result.json").write_text(json.dumps(out))
 
 
-def run_extract(path: Path, name: str, work: Path, timeout: int = 420) -> dict:
+def is_media(name: str) -> bool:
+    return os.path.splitext(name)[1].lower() in MEDIA
+
+
+def time_limit(name: str) -> int:
+    """Seconds. Turning hours of speech into text takes far longer than reading a document."""
+    return 4 * 3600 if is_media(name) else 420
+
+
+def run_extract(path: Path, name: str, work: Path, timeout: int | None = None) -> dict:
     """Parent side: run child_main with a time limit and always return a dict."""
+    timeout = timeout or time_limit(name)
     work.mkdir(parents=True, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")}
     env["OMP_NUM_THREADS"] = "2"

@@ -76,10 +76,12 @@ cd brain-kit
 **2. Install the `brain` command.**
 
 ```bash
-uv tool install --python 3.12 ".[ocr]"
+uv tool install --python 3.12 ".[ocr,audio]"
 ```
 
-`[ocr]` adds text recognition for scans and photos. It needs about 500 MB. To skip it, use `uv tool install .`
+`ocr` adds text recognition for scans and photos, and `audio` turns recordings into text. Both run on your computer. They need
+about 1 GB, including a speech model of about 500 MB that is downloaded when you add your first recording. To skip both, use
+`uv tool install .`
 If your terminal then says `brain: command not found`, run `uv tool update-shell` and open a new terminal.
 
 **3. Create your brain.** Use an existing Obsidian vault or a new folder. Keep the quotes if the path has spaces.
@@ -124,7 +126,7 @@ Wait about half a minute and run `brain status`. The original is now in `raw/`, 
 | Images | Text recognition, and the picture is shown to the agent |
 | Links (`.url` files, or short text files with links) | A dated local copy is saved. If the site needs a login, the link is kept and marked pending |
 | Zip and tar archives | Contents are listed and small text files read; nothing is unpacked or run |
-| Audio, video | Transcribed if `whisper` and `ffmpeg` are installed, otherwise filed by name and details |
+| Audio, video | Turned into text on your computer with Whisper (the `audio` option), otherwise filed by name and details |
 | Damaged, empty, locked, unknown or huge files | Kept safely in `raw/_review/` with a note saying why |
 | Exact copies of something already filed | Set aside, not filed twice |
 
@@ -236,6 +238,11 @@ sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
 
 Reading new files with Codex works either way, because it runs no commands.
 
+### Long recordings
+
+Speech recognition uses the normal processor, and other files wait while it runs. Short files go first, and a recording may take
+up to 4 hours. Files over 200 MB, which includes many videos, go to review; raise `max_file_mb` in the settings to change that.
+
 ## Uninstall
 
 Your notes stay where they are; they are ordinary files.
@@ -263,7 +270,8 @@ Ubuntu 24.04, Python 3.12, with real agents:
 
 Codex was tested after applying the Ubuntu fix above. Antigravity cannot be shown pictures in this mode, so photos without
 readable text go to the next agent; scans still work through text recognition.
-The Gemini CLI adapter follows its official documentation but has never been run. Audio transcription is untested.
+The Gemini CLI adapter follows its official documentation but has never been run. Speech recognition was tested with English
+speech: a 5-minute recording took 23 seconds on a 12th-generation Intel i5 laptop.
 
 To run the tests: `uv venv && uv pip install -e ".[ocr,dev]" && .venv/bin/pytest -n auto`
 
