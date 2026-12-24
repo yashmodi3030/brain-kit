@@ -53,3 +53,11 @@ def test_blocked_link_is_kept_as_pending(world, site):
 def test_private_addresses_are_refused(url):
     with pytest.raises(CannotFetch):
         check_url(url)
+
+
+def test_refiling_after_undo_keeps_the_saved_page(world, site):
+    world.drop("kites.url", f"[InternetShortcut]\nURL={site}/kites\n")
+    world.run()
+    assert world.cli("undo") == 0 and not list((world.v / "raw/study").glob("*.md"))
+    assert world.cli("review", "accept", str(world.item("kites.url")["id"]), "--area", "personal") == 0
+    assert "steady wind" in next((world.v / "raw/personal").glob("*.md")).read_text()

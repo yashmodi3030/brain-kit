@@ -37,6 +37,8 @@ JSON is fine. A non-zero exit code means "unavailable": the next agent is tried 
 **Switch the agent's tools off.** Files are untrusted. An agent that can run commands or write files while reading them can
 be tricked. Check its `--help` for the right flags; do not guess.
 
+After changing `order`, run `brain connect service` again so the watcher can find the new program.
+
 ## Add a built-in adapter
 
 Write a function in `src/brain_kit/agents.py` that returns a `Call` (command, standard input, environment, and a function

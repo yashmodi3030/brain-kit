@@ -457,6 +457,7 @@ def accept(brain: Brain, st: State, item, area: str | None) -> str:
         p["area"] = area if p["area"] == old else p["area"]
     raw = item["raw_path"]
     ing = Ingestor(brain, st)
+    ing.understand(item, brain.vault / raw)  # after an undo this saves linked pages again; no model is used
     return ing.file(item, brain.vault / raw, plan, "you (reviewed)")
 
 
