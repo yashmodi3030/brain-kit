@@ -4,6 +4,9 @@
 filed and linked in your [Obsidian](https://obsidian.md) vault. Claude Code, Codex, Antigravity, OpenCode and others
 can then use it from any project, so you stop explaining the same things again and again.
 
+> **Works on Linux only** (tested on Ubuntu 24.04). **On Windows**, use WSL, which runs Ubuntu inside Windows, and then
+> follow the same steps: see [Windows](#windows-use-wsl).
+
 Everything is plain Markdown on your own computer. There is no server and no account to create.
 
 ```mermaid
@@ -34,10 +37,32 @@ Every change can be undone.
 | Obsidian | Optional but recommended, for reading and the graph view |
 
 macOS is untested: most commands should work, but there is no login service, so you would keep `brain watch` open in
-a terminal. Windows is not supported.
+a terminal. It does not run directly on Windows; use WSL as described below.
 
 Chat apps that run only in a browser (such as the ChatGPT or Gemini websites) cannot use the brain, because they
 cannot open files on your computer.
+
+## Windows: use WSL
+
+WSL is Microsoft's way of running Ubuntu inside Windows. These steps have **not been tested yet**, so please open an issue
+if something does not work.
+
+1. Open PowerShell as administrator, run this, and restart if asked:
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. Open **Ubuntu** from the Start menu and choose a username and password.
+3. Inside Ubuntu, install Git, uv and at least one agent, and sign in to the agent there. Programs installed in Windows
+   do not count.
+4. Follow [Install](#install) below, typing every command in the Ubuntu window. Keep the vault inside Ubuntu, for example
+   `brain init "$HOME/My Brain"`, not under `/mnt/c`.
+5. To add files from Windows, open this address in File Explorer (use your Ubuntu username):
+   `\\wsl$\Ubuntu-24.04\home\YOUR-NAME\My Brain\inbox`
+
+Files are only processed while Ubuntu is running. Obsidian for Windows may be slow or miss changes in a folder inside WSL; if
+so, install Obsidian inside Ubuntu.
 
 ## Install
 
