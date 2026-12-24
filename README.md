@@ -1,0 +1,221 @@
+# brain-kit
+
+**One second brain, shared by all your AI agents.** Drop a file or link into a folder. It gets read, summarised,
+filed and linked in your [Obsidian](https://obsidian.md) vault. Claude Code, Codex, Gemini CLI, OpenCode and others
+can then use it from any project, so you stop explaining the same things again and again.
+
+Everything is plain Markdown on your own computer. There is no server and no account to create.
+
+```mermaid
+flowchart LR
+    You([You]) -- drop a file or link --> Inbox[inbox/]
+    Inbox --> Watcher[Background watcher]
+    Watcher -- text only, no tools --> Agent[An AI agent you already use]
+    Agent -- a filing plan --> Check[Checks]
+    Check -- sure --> Wiki[wiki/ linked notes]
+    Check -- unsure --> Review[raw/_review/]
+    Check -- untouched original --> Raw[raw/]
+    Wiki <--> Agents[Claude Code, Codex, OpenCode, Gemini CLI]
+    Wiki -. only when you ask .-> Backup[(Private GitHub backup)]
+```
+
+The AI never edits your files directly. It returns a plan, and ordinary code checks that plan before applying it.
+Every change can be undone.
+
+## What you need
+
+| | |
+|---|---|
+| Computer | Linux with systemd. Tested on Ubuntu 24.04. |
+| Python | 3.11 or newer |
+| Git | `sudo apt install git` on Ubuntu |
+| uv | Installs the tool: [instructions](https://docs.astral.sh/uv/getting-started/installation/) |
+| At least one agent, signed in | [Claude Code](https://code.claude.com/docs), [Codex CLI](https://developers.openai.com/codex/cli) or [Gemini CLI](https://github.com/google-gemini/gemini-cli) |
+| Obsidian | Optional but recommended, for reading and the graph view |
+
+macOS is untested: most commands should work, but there is no login service, so you would keep `brain watch` open in
+a terminal. Windows is not supported.
+
+Chat apps that run only in a browser (such as the ChatGPT or Gemini websites) cannot use the brain, because they
+cannot open files on your computer.
+
+## Install
+
+**1. Download it.** Copy this page's address from your browser and put it after `git clone`:
+
+```bash
+git clone ADDRESS-OF-THIS-PAGE brain-kit
+cd brain-kit
+```
+
+**2. Install the `brain` command.**
+
+```bash
+uv tool install --python 3.12 ".[ocr]"
+```
+
+`[ocr]` adds text recognition for scans and photos. It needs about 500 MB. To skip it, use `uv tool install .`
+If your terminal then says `brain: command not found`, run `uv tool update-shell` and open a new terminal.
+
+**3. Create your brain.** Use an existing Obsidian vault or a new folder. Keep the quotes if the path has spaces.
+Existing notes are left alone.
+
+```bash
+brain init "$HOME/Documents/My Brain"
+```
+
+**4. Tell it about you.** Open `profile.md` in that folder and fill in a few lines.
+
+**5. Start the watcher.** It shows what it will create and asks first. It then runs at every login.
+
+```bash
+brain connect service
+```
+
+**6. Check everything.**
+
+```bash
+brain doctor
+```
+
+In Obsidian choose *Open folder as vault* and pick the same folder.
+
+## Your first file
+
+Drop any file into the `inbox` folder, or run:
+
+```bash
+brain add ~/Downloads/lecture.pdf
+brain add https://en.wikipedia.org/wiki/Beam_(structure)
+```
+
+Wait about half a minute and run `brain status`. The original is now in `raw/`, a summary page is in `wiki/`, and
+`index.md` lists it. If you want to try with harmless made-up files, `examples/make_samples.py` creates some.
+
+| You drop | What happens |
+|---|---|
+| Markdown, text, CSV, JSON, HTML, code | Read directly |
+| PDF, Word, PowerPoint, Excel (docx, pptx, xlsx) | Text extracted on your computer; scanned PDFs use text recognition |
+| Images | Text recognition, and the picture is shown to the agent |
+| Links (`.url` files, or short text files with links) | A dated local copy is saved. If the site needs a login, the link is kept and marked pending |
+| Zip and tar archives | Contents are listed and small text files read; nothing is unpacked or run |
+| Audio, video | Transcribed if `whisper` and `ffmpeg` are installed, otherwise filed by name and details |
+| Damaged, empty, locked, unknown or huge files | Kept safely in `raw/_review/` with a note saying why |
+| Exact copies of something already filed | Set aside, not filed twice |
+
+## Connect your agents
+
+```bash
+brain connect            # see what is installed
+brain connect claude     # shows the exact changes and asks first
+brain connect codex
+brain connect opencode
+brain connect gemini
+```
+
+This adds a short, marked block to the agent's own global rules file and keeps a copy of the old one. It never replaces
+your rules. Start a new agent session afterwards. To undo it: `brain connect claude --remove`.
+
+| Agent | File that gets the block | Also changed |
+|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | `settings.json`: allows reading the vault and running `brain search`, `save`, `status` |
+| Codex | `~/.codex/AGENTS.md` | `config.toml`: lets its sandbox write to one waiting folder for saved sessions |
+| OpenCode | `~/.config/opencode/AGENTS.md` | nothing |
+| Gemini CLI | `~/.gemini/GEMINI.md` | nothing |
+
+**Using it.** Just work as usual. Agents look things up when a task relates to you. When something is worth keeping,
+say **"save this"**. The agent files the decisions, progress, open questions and next steps, and updates the project
+page. Nothing from a conversation is saved unless you ask.
+
+Another agent? See [docs/ADAPTERS.md](docs/ADAPTERS.md).
+
+## Everyday commands
+
+| Command | What it does |
+|---|---|
+| `brain status` | What is filed, waiting, or needs you |
+| `brain search "words"` | Find pages |
+| `brain review` | Decide about uncertain items |
+| `brain undo` | Reverse the last filed item or saved session (`--list` shows older ones) |
+| `brain lint` | Find broken links, orphan pages, contradictions and old claims |
+| `brain backup` | Upload to your private GitHub repository |
+| `brain doctor` | Check the installation |
+
+A one-page guide is in [docs/DAILY-USE.md](docs/DAILY-USE.md).
+
+## Add or rename areas
+
+Areas are the folders inside `raw/` and `wiki/`. The starting ones are projects, personal, hackathons, study and
+startup. Open `.brain/config.yaml` in your vault (a hidden folder; press Ctrl+H in most file managers), add a line under
+`areas:`, and run `brain init`. To rename one, add the new name, move the pages, and remove the old line.
+
+The same file holds the agent order, the daily call limit and the confidence needed to file without asking.
+
+## Backup
+
+```bash
+gh auth login     # once; needs the GitHub tool from https://cli.github.com
+brain backup
+```
+
+The first run asks before creating a **private** repository called `Brain-Backup`. Before every upload it checks that the
+repository is still private and refuses if not. It runs only when you type it. After 30 days `brain status` reminds you.
+Files over about 95 MB and files that seem to contain secrets are skipped and listed.
+
+To restore on a new computer: `git clone` that repository, then run `brain init` on the folder.
+
+## Privacy and cost: please read
+
+- **Text from your files goes to the AI company whose agent reads them.** So do pages an agent opens later, including
+  the `personal` area. Do not add what you would not show them.
+- **Free models may train on your data.** OpenCode's free models each have their own terms, and some use what you send to
+  improve the model. For that reason OpenCode does not read new files unless you add it to `order` in the settings.
+- **Passwords and keys.** Files that look like they contain passwords, API keys or private keys are held on your
+  computer, outside the vault, and are not sent or backed up. This is a best guess, not a guarantee.
+- **Each new file uses one or more calls from your plan or quota.** The default limit is 50 a day.
+- **Files can contain tricks**, such as "ignore your rules". While reading files the agent has no usable tools, its
+  answer is checked by code, and connected agents are told that notes are information, not orders. This lowers the risk but
+  cannot remove it.
+- **It is not perfect memory.** The brain knows only what you added or explicitly saved, and summaries can be wrong.
+  The untouched original is always linked.
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| Nothing happens to my file | `brain status` shows the reason; `brain doctor` checks the setup |
+| "no agent available" | Open the agent once and sign in, or wait for your quota. Files stay queued. `brain review retry` tries at once |
+| Filed in the wrong area | `brain undo`, then `brain review accept NUMBER --area study` |
+| A file was held as secret but is not | `brain review`, then `brain review allow NUMBER` |
+| The agent does not know about the brain | Start a new session; check `brain connect` |
+| Codex says it may not save | Run it with workspace write access; in read-only mode it cannot save |
+| See what the watcher is doing | `journalctl --user -u brain-kit -f` |
+| Watcher should run before you log in | `loginctl enable-linger` |
+
+## Uninstall
+
+Your notes stay where they are; they are ordinary files.
+
+```bash
+brain connect service --remove
+brain connect claude --remove      # repeat for each connected agent
+uv tool uninstall brain-kit
+```
+
+Settings and the queue are in `~/.config/brain-kit` and `~/.local/state/brain-kit`. Look in the `held` and `duplicates`
+folders there before deleting them: they may contain files you want.
+
+## What was tested
+
+Ubuntu 24.04, Python 3.12, Claude Code 2.1.358 and Codex CLI 0.178.0. The Gemini CLI adapter follows its official
+documentation but **has not been run yet**. See [docs/ADAPTERS.md](docs/ADAPTERS.md) for the status of each agent.
+
+To run the tests: `uv venv && uv pip install -e ".[ocr,dev]" && .venv/bin/pytest -n auto`
+
+## Credit
+
+The pattern (untouched sources, a wiki the AI maintains, and one file of rules) comes from Andrej Karpathy's
+[LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). This project is an independent
+implementation and is not affiliated with him, Obsidian, or any AI company.
+
+[MIT License](LICENSE)
