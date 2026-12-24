@@ -253,3 +253,13 @@ def test_text_only_agents_are_not_given_bare_pictures(world, monkeypatch):
         world.run()
         world.st.retry_now()
     assert world.item("photo.png")["status"] == "review" and not world.prompts()
+
+
+def test_status_ignores_review_files_deleted_by_hand(world, capsys):
+    world.drop("empty.txt", b"")
+    world.run()
+    world.cli("status")
+    assert "1 to decide" in capsys.readouterr().out
+    (world.v / world.item("empty.txt")["raw_path"]).unlink()
+    world.cli("status")
+    assert "to decide" not in capsys.readouterr().out

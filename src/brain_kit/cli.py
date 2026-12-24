@@ -90,7 +90,8 @@ def cmd_status(a, brain, st):
         say(f"  - {i['path']}: {i['reason'] or 'about to be read'}" + (f" (next try in about {mins} min)" if i["next_try"] else ""))
     if any(i["next_try"] > time.time() for i in waiting):
         say("  To try again now: brain review retry")
-    review, held = st.find(status="review"), st.find(status="held")
+    review = [i for i in st.find(status="review") if (brain.vault / i["raw_path"]).exists()]
+    held = [i for i in st.find(status="held") if Path(i["raw_path"]).exists()]
     if review or held:
         say(f"Review:   {len(review)} to decide, {len(held)} held back as possible secrets (run: brain review)")
     for i in st.find(status="skipped"):
